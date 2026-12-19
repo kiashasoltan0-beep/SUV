@@ -29,12 +29,28 @@ jobs:
           sed -i 's/^version *=.*/version = "1.0"/' mdk/build.gradle
           sed -i 's/^group *=.*/group = "com.example.suv"/' mdk/build.gradle
           sed -i 's/^archivesBaseName *=.*/archivesBaseName = "SUV"/' mdk/build.gradle
+          sed -i 's/jcenter()/mavenCentral()/' mdk/build.gradle
+          sed -i 's#http://files.minecraftforge.net#https://files.minecraftforge.net#' mdk/build.gradle
 
       - name: Build
         working-directory: mdk
         run: |
           chmod +x gradlew
-          ./gradlew setupCIWorkspace build --no-daemon
+          set +e
+          ./gradlew setupCIWorkspace build --no-daemon --stacktrace > ../build.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            grep -nE "What went wrong|Could not|FAILED|error:|404|403|Exception" ../build.log | head -10 | while read -r l; do echo "::error::$(echo "$l" | cut -c1-300)"; done
+            tail -n 10 ../build.log | while read -r l; do echo "::warning::$(echo "$l" | cut -c1-300)"; done
+          fi
+          exit $code
+
+      - name: Save log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
 
       - name: Upload jar
         uses: actions/upload-artifact@v4
