@@ -1,0 +1,7 @@
+[{
+  "modid": "suv",
+  "name": "SUV",
+  "version": "${version}",
+  "description": "A SUV Client - red & black legal PvP client",
+  "authorList": ["YourName"]
+}]
